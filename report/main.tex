@@ -1,0 +1,624 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{adjustbox}
+\usepackage{setspace}
+\usepackage{parskip}
+
+\usepackage{graphicx}
+\usepackage{svg}            % SVG support (for Sigasi diagrams etc.)
+% \usepackage{svg-extract}  % not needed here
+
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\usepackage{booktabs}
+
+% --- Robust full-width table rules (match booktabs thickness, safe at start/end) ---
+% Use \topruletable / \midruletable / \bottomruletable inside tabular/tabularx
+\newcommand{\topruletable}{%
+  \specialrule{\heavyrulewidth}{0pt}{\aboverulesep}%
+}
+\newcommand{\midruletable}{%
+  \specialrule{\lightrulewidth}{\aboverulesep}{\aboverulesep}%
+}
+\newcommand{\bottomruletable}{%
+  \specialrule{\heavyrulewidth}{\belowrulesep}{0pt}%
+}
+
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{ragged2e}       % for \RaggedRight in tabularx column type
+\usepackage{siunitx}
+
+\usepackage{enumitem}
+
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+
+\usepackage{listings}
+
+\usepackage{titlesec}
+\usepackage{ifthen}
+
+\usepackage{amsmath,amssymb}
+
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta,backgrounds}
+
+\usepackage{hyperref}
+% keep cleveref AFTER hyperref
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue
+}
+
+% ---------- Global spacing ----------
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+% ---------- Graphics paths ----------
+\graphicspath{{figures/}{./}}
+
+% SVG configuration: keep text inside the SVG, no LaTeX overlay
+\svgsetup{
+  inkscapelatex=false
+}
+
+% ---------- Listings (SystemVerilog/C/Tcl) ----------
+\renewcommand{\lstlistingname}{Listing}
+% Name tuning for cleveref
+\crefname{lstlisting}{Listing}{Listings}
+\Crefname{lstlisting}{Listing}{Listings}
+
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  numberstyle=\tiny,
+  stepnumber=1,
+  numbersep=8pt,
+  frame=single,
+  columns=fullflexible,
+  breaklines=true,
+  showstringspaces=false,
+  captionpos=b
+}
+\lstdefinestyle{sv}{
+  language=Verilog,
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  numberstyle=\tiny,
+  stepnumber=1,
+  numbersep=6pt,
+  tabsize=2,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single
+}
+\lstdefinelanguage{SystemVerilog}{
+  morekeywords={logic,typedef,enum,always_ff,always_comb,unique,priority,interface,modport,package,import,virtual},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]"
+}
+\lstdefinelanguage{MyTcl}{}
+\lstset{style=code}
+
+% TabularX shortcuts (requires ragged2e for \RaggedRight in tabularx column type)
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+% ---------- Helper macros ----------
+% myrule:  \myrule[<thickness>]{<length>}{<color>}
+\newcommand{\myrule}[3][1pt]{\par\noindent\color{#3}\rule{#2}{#1}\par}
+
+% Safe input for external listings
+\makeatletter
+\newcommand{\safeinputlisting}[2][]{%
+  \IfFileExists{#2}{%
+    \lstinputlisting[#1]{#2}%
+  }{%
+    \par\small\ttfamily
+    \textcolor{red}{[Missing file: \detokenize{#2} -- listing skipped]}%
+    \par\normalfont
+  }%
+}
+\makeatother
+
+% ---------- Simple figure slot macro ----------
+% \figslot[<width>]{<name>}{<caption>}
+% <name> is the base file name (no path or extension), assumed in figures/.
+% Prefer PDF, then PNG, then SVG.
+\newcommand{\figslot}[3][\linewidth]{%
+  \begin{figure}[H]\centering
+    \IfFileExists{figures/#2.pdf}{%
+      \includegraphics[width=#1]{figures/#2.pdf}%
+    }{%
+      \IfFileExists{figures/#2.png}{%
+        \includegraphics[width=#1]{figures/#2.png}%
+      }{%
+        \IfFileExists{figures/#2.svg}{%
+          \includesvg[width=#1]{figures/#2}%
+        }{%
+          \fbox{\parbox[c][2.0in][c]{0.9\linewidth}{\centering
+            Placeholder for \texttt{figures/#2.(pdf|png|svg)}}}%
+        }%
+      }%
+    }%
+    \caption{#3}
+    \label{fig:#2}
+  \end{figure}
+}
+
+% ---------- Section spacing (titlesec) ----------
+\titlespacing*{\section}{0pt}{*2}{*0.6}
+\titlespacing*{\subsection}{0pt}{*1.5}{*0.4}
+\titlespacing*{\subsubsection}{0pt}{0pt}{*0.3}
+
+% ---------- Title Page ----------
+\begin{document}
+\begin{titlepage}
+\begin{center}
+    \textbf{\LARGE Carleton University}\\[0.5cm]
+    \textbf{\large Department of Electronics}\\
+    \textbf{\small Faculty of Engineering and Design}\\[0.6cm]
+    \includegraphics[width=0.25\linewidth]{cu.png}
+
+    \vspace{18pt}
+    \textbf{\Large ELEC 3500A: Digital Electronics}\\[6pt]
+    \myrule[1.2pt]{8pt}{black}
+    \textbf{\LARGE LABORATORY REPORT 8}\\[6pt]
+    \textbf{\large Functional Verification and Memory Usage}\\
+    \myrule[1.2pt]{8pt}{black}
+    \vspace{22pt}
+
+    \begin{tabular}{@{}ll@{}}
+        \textbf{Student:} & Metehan Kocaman\\
+        \textbf{TA \#1:} & Aaron Yu \\
+        \textbf{TA \#2:} & Farnaz Khani \\
+        \textbf{Section:} & A1 \\
+    \end{tabular}
+
+    \vspace{12pt}
+    
+    \Large For Prof. Ahmadi
+\end{center}
+\vfill
+\begin{center}
+    \textbf{Due Date:} 11/15/2025
+\end{center}
+
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+Functional verification occupies the stage between RTL development and hardware implementation in a contemporary digital flow.  
+The objective is to move away from narrow stimulus benches and manual waveform inspection toward a structured, self checking environment able to evaluate behaviour over a broad range of input conditions.  
+In this lab we applied such an approach to an eight point moving average filter which retrieves samples from block RAM, maintains a sliding window, and generates averaged outputs aligned with a golden reference.
+
+The supplied implementation contained faults.  
+Interaction between control and datapath logic produced incorrect BRAM addressing and output timing, and the initial bench assumed directly driven inputs instead of a synthesizable BRAM model with one cycle read latency.  
+For this reason the work separated into two parallel tasks.  
+The first task focused on reviewing the core, analysing how the finite state machine and datapath interacted, and adjusting the RTL so the controller, running sum, and shift register produced correct averages.  
+The second task focused on understanding and extending a class based verification environment built around an interface, driver, monitor, scoreboard, and base test, rather than building a new monolithic bench for each scenario.
+
+The broader aim was to replace ad hoc benches with a modular, self checking structure.  
+In practice this required use of the driver and monitor to apply and capture stimulus through a shared interface, reliance on the scoreboard to compute reference values, and correlation of mismatches and Tcl messages with DUT waveforms during debugging.  
+The work also introduced a second testcase in which a BRAM model preloaded from a hex file supplied the dataset, followed by a comparison between this memory based configuration and the direct stimulus case to assess the effect of memory behaviour on design correctness and verification flow.  
+The final step involved a review of verification completeness, the assumptions embedded in the golden reference, and the extensions needed to increase confidence in correctness.
+
+Meeting these objectives required targeted RTL adjustments together with several updates to the verification environment.  
+The report first outlines the core architecture and associated control logic, then presents the debugging process with simulation evidence confirming correct behaviour for the exercised dataset and access pattern, and finally describes the structured testbench, the BRAM based testcase, and the assumptions limiting confidence outside the scenarios covered by simulation.
+
+\newpage
+
+% ============================================================
+\section{Procedure, Results, and Discussion}
+% ============================================================
+
+\subsection{Moving average core and top level architecture}
+
+\subsubsection{Core datapath}
+
+The moving average core, \texttt{moving\_avg}, comprises a controller wrapped around a sliding window datapath.  
+At the interface level, the module receives 16 bit samples from BRAM on \texttt{bram\_data}, drives read operations through \texttt{bram\_addr} and \texttt{bram\_en}, and produces averaged outputs on \texttt{out\_data} together with a qualifying \texttt{out\_valid} signal.
+
+The block diagram in \cref{fig:figure_q3.5.a_moving_avg_core} groups the logic into three behavioural blocks: a sequential state register, a sequential datapath responsible for the running sum and shift register, and a combinational next state block.  
+Two \texttt{always\_ff} processes implement the FSM register and the datapath registers, and an \texttt{always\_comb} process generates the next state and manages transitions from window fill to pipeline flush.
+
+\figslot[0.7\linewidth]{figure_q3.5.a_moving_avg_core}{\texttt{moving\_avg} core block diagram. The FSM drives \texttt{bram\_addr} and \texttt{bram\_en}, while the datapath maintains the shift register, running sum, and \texttt{out\_data}/\texttt{out\_valid}. The shaded boundary between controller and datapath corresponds to the location of address and validity bugs.}
+
+The datapath uses an array of eight 16 bit registers as a shift register and a 32 bit accumulator as the running sum.  
+Each new sample from BRAM loads into \texttt{shift\_reg[0]} and then propagates toward \texttt{shift\_reg[WINDOW\_SIZE-1]}, which holds the oldest sample in the window.  
+During the initial fill phase the running sum accumulates only new samples.  
+Once the window reaches full length, the running sum updates on each cycle by adding the incoming sample and subtracting the value leaving the window, so the per cycle work remains constant as the window slides.
+
+\subsubsection{Control FSM}
+
+A three state FSM with \texttt{S\_IDLE}, \texttt{S\_READ}, and \texttt{S\_LAST} governs the control behaviour.  
+The bubble diagram in \cref{fig:figure_q3.5.a_state_machine} and the state table in \cref{tab:q35a_fsm_state_table} summarize this logic.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  shorten >=2pt, shorten <=2pt,
+  node distance=12mm and 22mm,
+  every node/.style={font=\small\ttfamily},
+  state/.style={rectangle, rounded corners, draw, align=center,
+                minimum width=18mm, minimum height=7mm, fill=white},
+  initial text={}
+]
+
+% --- states (vertical stack) ---
+\node[state, initial] (IDLE) {S\_IDLE};
+\node[state, below=of IDLE] (READ) {S\_READ};
+\node[state, below=of READ] (LAST) {S\_LAST};
+
+% --- forward transitions ---
+\draw
+  (IDLE) edge[->] node[right]{start} (READ);
+
+\draw
+  (READ) edge[->]
+        node[right]{bram\_en \&\& (bram\_addr == DEPTH - 1)}
+        (LAST);
+
+% --- long return arc (drawn behind) ---
+\begin{scope}[on background layer]
+  \draw[->]
+    (LAST.west) to[out=180, in=180, looseness=1.4]
+    node[midway, left]{bram\_en\_delay == 0}
+    (IDLE.west);
+\end{scope}
+
+\end{tikzpicture}
+
+\caption{FSM for \texttt{moving\_avg}: three states controlling when BRAM is read (\texttt{S\_READ}), when the pipeline is flushed (\texttt{S\_LAST}), and when the core is idle.}
+\label{fig:figure_q3.5.a_state_machine}
+\end{figure}
+
+
+\begin{table}[H]
+\centering
+\caption{FSM state table for \texttt{moving\_avg} controller.}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}lCCCCc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Present State}} &
+  \multicolumn{4}{c}{\textbf{Inputs}} &
+  \multirow{2}{*}{\textbf{Next State}} \\
+\cmidrule(lr){2-5}
+ & \textbf{start} & \textbf{bram\_en} & \textbf{bram\_addr} & \textbf{bram\_en\_delay} &  \\
+\midrule
+\texttt{S\_IDLE} & 1 & X & X               & X & \texttt{S\_READ} \\
+\texttt{S\_IDLE} & 0 & X & X               & X & \texttt{S\_IDLE} \\
+\texttt{S\_READ} & X & 1 & DEPTH$-1$       & X & \texttt{S\_LAST} \\
+\texttt{S\_READ} & X & 1 & $\neq$DEPTH$-1$ & X & \texttt{S\_READ} \\
+\texttt{S\_READ} & X & 0 & X               & X & \texttt{S\_READ} \\
+\texttt{S\_LAST} & X & X & X               & 0 & \texttt{S\_IDLE} \\
+\texttt{S\_LAST} & X & X & X               & 1 & \texttt{S\_LAST} \\
+\bottomrule
+\end{tabularx}
+\label{tab:q35a_fsm_state_table}
+\end{table}
+
+From \texttt{S\_IDLE}, an asserted \texttt{start} input moves the FSM to \texttt{S\_READ}, where \texttt{bram\_en} stays high and \texttt{bram\_addr} increments to fill the window and update the running sum.  
+When the final memory location is accessed, the FSM advances to \texttt{S\_LAST} to flush the remaining pipeline samples, then returns to \texttt{S\_IDLE} once \texttt{bram\_en\_delay} reaches zero.  
+\texttt{out\_valid} stays low during the warm up period and rises only when a complete average is available in \texttt{S\_READ} after window fill or during \texttt{S\_LAST}.
+
+\subsubsection{Top level integration}
+
+The top level, \texttt{moving\_avg\_top}, wraps the core together with a clock generator, a push button debouncer, and a BRAM instance.  
+The block diagram in \cref{fig:figure_q3.5.a_top_level} shows \texttt{sys\_clk} driving \texttt{clk\_wiz\_0}, the debouncer producing \texttt{start\_db}, and BRAM \texttt{mem} supplying samples with a one cycle read latency interface.
+
+\figslot{figure_q3.5.a_top_level}{Top level block diagram \texttt{moving\_avg\_top}. The clock wizard and debouncer feed the \texttt{moving\_avg} core, and BRAM supplies data samples on \texttt{bram\_data}. The BRAM interface and controller are the focus for verification.}
+
+In this configuration, the controller observes BRAM activity only through \texttt{bram\_addr}, \texttt{bram\_en}, and \texttt{bram\_en\_delay}.  
+Testbench signals such as \texttt{output\_mismatch} travel through a separate interface and remain isolated from synthesizable logic.  
+The diagrams and state table capture the intended interaction between controller and datapath and highlight the region where the address and validity bugs appeared.
+
+\subsection{Pre fix behaviour}
+
+\subsubsection{Scoreboard mismatches}
+
+Simulations with the original reference RTL ran under the default testcase.  
+The Tcl console reports show a clean scoreboard initialization followed by immediate mismatches between expected and observed moving averages.
+
+A representative log fragment appears below:
+
+\begin{quote}
+\small
+\texttt{T=145.00 ns [SCB] Depth=1024 Window=8}\\
+\texttt{T=145.00 ns [SCB] Expecting 1017 outputs}\\
+\texttt{T=275.00 ns [SCB] MISMATCH @0: got 841, expected 855 for values: 1284, 90, 590, 386, 1222, 1450, 820, 1005 from}\\
+\texttt{BRAM addresses: 0, 1, 2, 3, 4, 5, 6, 7}\\
+\texttt{T=285.00 ns [SCB] MISMATCH @1: got 866, expected 871 for values: 90, 590, 386, 1222, 1450, 820, 1005, 480 from}\\
+\texttt{BRAM addresses: 1, 2, 3, 4, 5, 6, 7, 8}\\
+\texttt{...}\\
+\texttt{T=... [SCB] Done. Number of Errors=1017}\\
+\texttt{T=... [SCB] TEST FAILED}
+\end{quote}
+
+These results show a complete disagreement between the golden reference, which computes an exact eight point average, and the DUT for every output sample.  
+Addresses and values printed by the scoreboard then guided the waveform analysis steps.
+
+\subsubsection{Waveform symptoms}
+
+Waveforms from the original RTL align with the console output.  
+After \texttt{start} assertion, \texttt{bram\_en} remains high and \texttt{bram\_addr} increments on each cycle.  
+\texttt{out\_valid} rises earlier than required, and the sample window reported by the scoreboard fails to match the internal shift register contents.
+
+For addresses 0 through 7, the sum equals 6847 and \(\lfloor 6847/8 \rfloor = 855\), yet the DUT outputs 841.  
+Such a discrepancy implies either averaging over a different window or use of fewer than eight samples when \texttt{out\_valid} goes high.
+
+The combination of scoreboard mismatches and window misalignment in the waveforms demonstrates functional errors at the interface between the BRAM control FSM and the datapath managing the sum and \texttt{out\_data}.
+
+\subsection{Bug analysis and corrected behaviour}
+
+\subsubsection{Identifying the design bugs}
+
+The collected evidence pointed to two key faults.
+
+First, address and window misalignment.  
+The BRAM address counter incremented even when the datapath consumed no new sample, so the shift register lagged the expected address sequence and the running sum window slid across a different set of BRAM locations from the sequence used by the scoreboard.
+
+Second, premature assertion of \texttt{out\_valid}.  
+Control logic allowed \texttt{out\_valid} to rise before the shift register held valid data in all positions.  
+During those cycles the DUT averaged fewer than eight values, whereas the golden reference always averaged a complete window.
+
+Both issues originate at the boundary between FSM and datapath highlighted in \cref{fig:figure_q3.5.a_moving_avg_core}.  
+The state table in \cref{tab:q35a_fsm_state_table} shows \texttt{bram\_addr} advancing independently of \texttt{bram\_en}, and \texttt{out\_valid} ignoring both BRAM read latency and the required fill period.
+
+\subsubsection{RTL fixes}
+
+Two focused changes resolved these problems.
+
+First, address updates were gated with the read enable:  
+\texttt{bram\_addr <= bram\_addr + bram\_en;}  
+With the delayed enable signal, the FSM advances to \texttt{S\_LAST} only after the final read and the address counter no longer increments while BRAM remains idle.
+
+Second, \texttt{out\_valid} assertion became dependent on a sample counter.  
+\texttt{out\_valid} rises only when the counter reaches the window size in \texttt{S\_READ} and remains high in \texttt{S\_LAST}.  
+The sum update uses  
+\texttt{running\_sum + bram\_data - shift\_reg[WINDOW\_SIZE-1]},  
+so every output corresponds to exactly eight BRAM samples and both DUT and scoreboard reference the same set of inputs.
+
+\cref{fig:figure_q3.5.b_control_alignment} summarizes post fix control timing, where \texttt{start} initiates reads, \texttt{bram\_en} qualifies accesses, \texttt{bram\_addr} increments only when enabled, and \texttt{out\_valid} asserts after window fill.
+
+\figslot{figure_q3.5.b_control_alignment}{Post fix control alignment. \texttt{start} launches the transfer, \texttt{bram\_en} qualifies reads, \texttt{bram\_addr} increments only when enabled, and \texttt{out\_valid} rises only when a full eight sample window is ready.}
+
+\subsubsection{Scoreboard evidence and corrected waveforms}
+
+After these corrections, the first valid moving average appears at output index 0, and the scoreboard reports:
+
+\begin{quote}
+\small
+\texttt{T=275.00 ns [SCB] CORRECT @0: got 855, expected 855 for values: 1284, 90, 590, 386, 1222, 1450, 820, 1005 from}\\
+\texttt{BRAM addresses: 0, 1, 2, 3, 4, 5, 6, 7}
+\end{quote}
+
+These values sum to 6847 and \(\lfloor 6847/8 \rfloor = 855\), matching \texttt{0x0357}.  
+The waveform in \cref{fig:figure_q3.5.b_first_correct} shows \texttt{bram\_addr} visiting addresses 0--7, \texttt{bram\_data} carrying the corresponding samples, and \texttt{out\_data} equal to 855 with \texttt{out\_valid} asserted.  
+The shift register window now aligns with the addresses reported by the scoreboard.
+
+\figslot{figure_q3.5.b_first_correct}{First correct moving average (output index 0) after the fixes. \texttt{bram\_addr} visits addresses 0 to 7, \texttt{bram\_data} carries the corresponding samples, and \texttt{out\_data} equals 855 with \texttt{out\_valid} asserted.}
+
+At index 70, the midstream snapshot in \cref{fig:figure_q3.5.c_midstream_70} shows the scoreboard marking \texttt{CORRECT @70}, and the waveform confirms \texttt{out\_data} at \texttt{0x029F} (671) with \texttt{out\_valid} high while \texttt{bram\_addr} spans the required window.  
+This behaviour repeats for every index.
+
+\figslot{figure_q3.5.c_midstream_70}{Mid stream correctness at index 70. \texttt{out\_data} equals 671, the average of the eight BRAM samples in the highlighted window, and the scoreboard reports \texttt{CORRECT @70}.}
+
+At the end of the run, the scoreboard reports the final error count and declares the test result.  
+The tail of the Tcl log in \cref{fig:figure_q3.5.c_tcl_tail} confirms completion with zero mismatches and a final \texttt{TEST PASSED} message.
+
+\figslot{figure_q3.5.c_tcl_tail}{Tcl console tail for the corrected design. The scoreboard prints \texttt{Done. Number of Errors=0} followed by \texttt{TEST PASSED}.}
+
+Taken together, the diagrams, state table, console logs, and waveforms document the original bugs, the RTL corrections, and show how the updated design satisfies the functional requirements for the tested dataset.
+
+\newpage
+
+\subsection{Verification environment and dedicated testbench}
+
+The verification environment for this lab follows a modular, class based structure consistent with the conceptual diagram in the handout.  
+At the highest level, \texttt{moving\_avg\_TB} instantiates the DUT, \texttt{moving\_avg\_top}, together with a single interface object, \texttt{dut\_if}.  
+Connections for clock, reset, debounced start, BRAM address and enable, BRAM data, and moving average outputs are driven through the interface by SystemVerilog \texttt{force} statements.  
+This arrangement lets the testbench bypass non essential hardware blocks such as the clock wizard and debouncer while preserving direct control and observation for the internal nets relevant to functional verification.
+
+The interface groups the key signals and includes a clocking block, \texttt{cb}, with \texttt{input \#1step} and \texttt{output \#0} timing.  
+With this structure for sampling and driving, the environment avoids race conditions and maintains consistent timing for both driver and monitor.  
+A helper task, \texttt{disable\_bram\_d-\\ata\_force()}, releases the testbench force on \texttt{bram\_data} when a synthesizable BRAM model supplies data in the memory backed test.
+
+The class \texttt{base\_test} constructs the core environment components.  
+The driver converts high level \texttt{data\_frame} transactions into pin level stimulus.  
+For Test 0, the driver emulates BRAM latency by driving \texttt{bram\_data} one cycle after \texttt{bram\_en} based on \texttt{bram\_addr}.  
+For Test 1, the driver leaves BRAM signals under DUT control, loads the dataset from \texttt{init.mem}, and forwards transactions to the scoreboard.  
+The monitor samples \texttt{out\_data} on cycles where \texttt{out\_valid} is high and passes the observed samples to the scoreboard using a mailbox.  
+The scoreboard receives the golden reference from the driver, computes the expected eight point average for each output, and compares those values against measurements from the monitor.  
+The scoreboard then prints \texttt{CORRECT} or \texttt{MISMATCH} messages, updates an error counter, asserts debug signal \texttt{output\_mismatch} on mismatches for waveform tracing, and raises event \texttt{done} to signal completion.
+
+Two mailboxes support communication, one from the driver to the scoreboard for \texttt{data\_frame} objects and one from the monitor to the scoreboard for observed outputs.  
+The \texttt{run()} method in \texttt{base\_test} applies reset, asserts \texttt{start}, forks the \texttt{run()} processes for driver, monitor, and scoreboard, and then waits on event \texttt{done} before reporting test status.  
+Within this environment, \texttt{moving\_avg\_TB} and \texttt{dut\_if} define the DUT interface, the driver supplies stimulus, the monitor collects outputs, and the scoreboard performs output checks.
+
+Compared with the basic \texttt{always} block based benches from previous labs, which hard code stimulus and rely on manual waveform inspection, this structure scales more effectively and remains easier to maintain.  
+Stimulus, observation, and checking reside in distinct classes which communicate only through mailboxes and the interface.  
+Adding a BRAM backed test required a configuration change in \texttt{base\_test} and a mode flag for the driver, thereby demonstrating improved reuse and configurability for the structure described in the handout.
+
+\subsection{Memory backed test case and analog results}
+
+\subsubsection{Adding the BRAM based test case}
+
+A second testcase with \texttt{test\_num = 1} extends verification to a more realistic memory configuration.  
+The steps used are:
+
+\begin{enumerate}
+  \item A synthesizable BRAM model, \texttt{mem.sv}, uses a register array indexed by \texttt{addr} and preloaded from \texttt{init.mem} via \texttt{\$readmemh}.  
+        The depth equals \(2^{ADDR\_WIDTH}\), matching the address space used by the core, and clocked reads impose the specified single cycle latency.
+  \item In Test 1, the helper task \texttt{dut\_if.disable\_bram\_data\_force()} releases testbench control of \texttt{bram\_data}, so the BRAM module drives this signal.  
+        This change moves the configuration from a testbench driven memory model to a synthesizable BRAM interface.
+  \item The driver gained a mode flag. In Test 0, the driver emulates latency by driving \texttt{bram\_data} based on \texttt{bram\_addr}. In Test 1, the driver loads \texttt{m\_transaction.data} from \texttt{init.mem} and forwards this value to the scoreboard.
+  \item The \texttt{run()} method in \texttt{base\_test} gained a branch for \texttt{m\_test\_num == 1}. This branch applies reset, disables the BRAM data force, asserts \texttt{start}, launches driver, monitor, and scoreboard, and waits for event \texttt{done}.
+  \item In \texttt{moving\_avg\_TB}, the \texttt{base\_test} object uses parameter \texttt{.test\_num(1)} to select the BRAM backed simulation.
+\end{enumerate}
+
+Console excerpts for this testcase appear in \cref{fig:figure_q4.3.c_tcl_head,fig:figure_q4.3.c_tcl_tail}.  
+The scoreboard prints \texttt{Depth=1024}, \texttt{Window=8}, the expected output count, and a sequence of \texttt{CORRECT @i} lines.  
+The run ends with \texttt{Done. Number of Errors=0} and \texttt{TEST PASSED}, confirming reuse of the same golden model and checking logic with a synthesizable BRAM source.
+
+\figslot{figure_q4.3.c_tcl_head}{Tcl console head for the BRAM backed testcase. The scoreboard declares the depth, window size, and expected number of outputs, then begins printing \texttt{CORRECT @i} lines.}
+
+\figslot{figure_q4.3.c_tcl_tail}{Tcl console tail for the BRAM backed testcase. The scoreboard reports zero errors and a final \texttt{TEST PASSED} banner.}
+
+\subsubsection{Analog waveform correlation}
+
+Analog traces for \texttt{bram\_data} and \texttt{out\_data} in \cref{fig:figure_q4.3.a_analog_bram_out} confirm output timing and behaviour with BRAM input.  
+\texttt{bram\_addr} increments continuously while \texttt{bram\_en} stays high, and the \texttt{init.mem} dataset forms a jagged, pseudo random input.  
+The averaged output is smoother, begins only after the initial window fills, and appears later in time than the input, consistent with the pipeline structure.
+
+\figslot{figure_q4.3.a_analog_bram_out}{Analog traces of \texttt{bram\_data} (input from BRAM) and \texttt{out\_data} (eight point average) for the BRAM backed testcase. \texttt{bram\_addr} increases monotonically while \texttt{bram\_en} remains asserted, and the averaged output is smoother and delayed.}
+
+Zoomed regions around the first valid output and a representative midstream index appear in \cref{fig:figure_q4.3.b_first_correct_zoom,fig:figure_q4.3.b_midstream_correct_zoom}.  
+At the first output, the scoreboard reports \texttt{CORRECT @0} at roughly \SI{265}{ns}, consistent with eight cycles of sample collection plus one cycle of BRAM latency at \SI{100}{MHz}.  
+Midstream, \texttt{bram\_addr} increments every cycle, input values vary, and the moving average output tracks a smoothed version while \texttt{out\_valid} remains high.
+
+\figslot{figure_q4.3.b_first_correct_zoom}{Zoom near first \texttt{out\_valid} and \texttt{CORRECT @0} for the BRAM backed testcase. The DUT outputs the first average exactly when the eight sample window is full.}
+
+\figslot{figure_q4.3.b_midstream_correct_zoom}{Mid stream region for the BRAM backed testcase. \texttt{bram\_addr} increments every cycle, \texttt{bram\_data} varies, and \texttt{out\_data} tracks a smoothed version of the input while \texttt{out\_valid} remains asserted.}
+
+These analog waveforms demonstrate a correct eight point moving average for the BRAM backed design and align with the scoreboard results.
+
+\newpage
+
+\subsection{Discussion: challenges, methodology, and limitations}
+
+\subsubsection{Challenges encountered}
+
+Once the testbench structure was in place, the lab progressed without major technical obstacles, although several aspects required close attention.  
+The main difficulty involved interpreting the instructions for the BRAM backed testcase.  
+At first, the split between signals driven by the testbench and signals driven by the memory module was unclear.  
+Resolving this ambiguity required a detailed review of \texttt{moving\_avg\_TB}, \texttt{base\_test}, the driver, and \texttt{dut\_if} to clarify the intended data flow and to confirm disabling the \texttt{bram\_data} force while loading \texttt{init.mem} into the scoreboard golden model matched the required setup.
+
+A learning curve also appeared with the class based environment, particularly for virtual interfaces, mailboxes, event handling, and Vivado simulator configuration for internal net recording.  
+After these elements became familiar, debugging the moving average core and implementing the BRAM backed test proceeded without further complication.
+
+\subsubsection{Experience with the dedicated testbench}
+
+The dedicated testbench differed substantially from earlier handwritten benches built around a single \texttt{initial} block and visual inspection of waveforms.  
+At first, using classes, mailboxes, and a virtual interface increased complexity relative to direct stimulus generation.  
+After tracing control and data flow from \texttt{moving\_avg\_TB} through \texttt{base\_test}, the driver, monitor, and scoreboard, the environment followed a clear structure.
+
+Role separation formed the key conceptual point.  
+The driver alone generates the input dataset and its application, the scoreboard defines the golden model, and the monitor only observes outputs without influencing the DUT.  
+Once these boundaries were clear, adding the BRAM backed testcase required only minor configuration updates rather than a full testbench rewrite.  
+This behaviour matches the handout argument in favour of modular, self checking benches over monolithic designs.
+
+\subsubsection{Advantages of BRAM compared to streaming or register based inputs}
+
+On chip memory for dataset storage provides several advantages over streaming or register based sample storage. BRAM supports dense storage of large datasets, so a full 1024 sample buffer fits without excessive flip flop or LUT usage.  
+This choice preserves logic for other functions.  
+With the dataset resident in memory, the moving average core accesses samples at arbitrary rates and address patterns, decoupling data acquisition from processing and enabling repeatable, deterministic simulation using a fixed \texttt{init.mem} file. This repeatability supports efficient debugging and regression testing. Random access also supports algorithms not feasible with pure streams, such as multi pass or variable window operations, and simplifies construction of targeted tests for boundary conditions.  
+Realizing the same behaviours with only streaming or register storage would be impractical for datasets of this size.
+
+\newpage
+
+\subsubsection{Verification completeness and assumptions}
+
+The verification approach used in this lab provides strong evidence for correct behaviour of the moving average core under the tested conditions, but does not provide a formal guarantee for all possible situations.
+
+The class based testbench checks all 1017 expected outputs using a fixed dataset from \texttt{init.mem} or the randomized frame in Test 0.  
+This structure exposes arithmetic mistakes, incorrect BRAM latency handling, and errors in assertion of \texttt{out\_valid}.  
+Even so, the simulation exercises only one scenario: clean reset, single start pulse, constant \texttt{bram\_en}, and sequential address sweep at \SI{100}{MHz}.
+
+The procedure relies on several idealized assumptions.  
+The testbench bypasses the clock wizard and debouncer, so potential clock domain or push button issues receive no coverage.  
+The scoreboard assumes an eight point unsigned 16 bit average and exactly one cycle of BRAM latency.  
+Changes to window size, data width, or BRAM timing without corresponding scoreboard updates would invalidate results.  
+FSM corner cases such as multiple start pulses, mid run resets, or short data streams remain untested, and no coverage metrics quantify state or transition exploration.
+
+For the scenarios and configuration used in this lab, the approach provides high confidence in behaviour over the tested space but does not establish complete correctness across all possible conditions.  
+This level of verification matches the scope of the lab and reinforces the rationale for more advanced techniques such as constrained random stimulus and coverage driven verification in larger projects.
+
+\newpage
+
+% ============================================================
+\section{Conclusions}
+% ============================================================
+
+This lab brought RTL debugging and structured functional verification into a single workflow.  
+Starting from a faulty reference implementation of an eight point moving average filter, analysis of block diagrams, FSM representations, and simulation data isolated two root issues at the controller datapath boundary: BRAM address misalignment and premature assertion of \texttt{out\_valid}.  
+Both faults were removed by gating \texttt{bram\_addr} with the read enable and by enforcing stricter conditions for \texttt{out\_valid}.
+
+A class based verification environment, built from reusable driver, monitor, scoreboard, and interface components, supported comprehensive testing with both testbench supplied and BRAM backed data.  
+The scoreboard golden model and detailed console output, corroborated by waveforms and analog plots, demonstrated correct delivery of the sequence of 1017 moving averages for the dataset in use.
+
+The overall process highlighted benefits of deterministic memory based verification, clarity and scalability from modular testbench architectures, and the need to state verification assumptions explicitly.  
+The same principles extend to larger designs, where achieving adequate confidence will require constrained random stimulus, coverage analysis, and additional automated checking.
+
+
+\newpage
+
+% ============================================================
+
+\appendix
+% ============================================================
+
+\section{Custom and Modified Source Code}
+
+The following listings contain the custom and modified SystemVerilog source files used in this lab.  
+Paths may be adjusted to match the project directory structure.
+
+\subsection*{A.1 \texttt{moving\_avg.sv}}
+\safeinputlisting[style=sv]{src/moving_avg.sv}
+
+\subsection*{A.2 \texttt{moving\_avg\_top.sv}}
+\safeinputlisting[style=sv]{src/moving_avg_top.sv}
+
+\subsection*{A.3 \texttt{mem.sv}}
+\safeinputlisting[style=sv]{src/mem.sv}
+
+\subsection*{A.4 \texttt{driver.sv}}
+\safeinputlisting[style=sv]{src/driver.sv}
+
+\subsection*{A.5 \texttt{scoreboard.sv}}
+\safeinputlisting[style=sv]{src/scoreboard.sv}
+
+\subsection*{A.6 \texttt{base\_test.sv}}
+\safeinputlisting[style=sv]{src/base_test.sv}
+
+% \subsection*{A.6 \texttt{dut\_if.sv}}
+% \safeinputlisting[style=sv]{src/dut_if.sv}
+
+\subsection*{A.7 \texttt{moving\_avg\_TB.sv}}
+\safeinputlisting[style=sv]{src/moving_avg_TB.sv}
+
+% \subsection*{A.8 \texttt{debouncer.sv}}
+% \safeinputlisting[style=sv]{src/debouncer.sv}
+
+% ============================================================
+% References (not required for this lab; all information was
+% taken from the ELEC 3500 Lab 8 handout and the provided code)
+% ============================================================
+
+% \begin{thebibliography}{1}
+% \bibitem{labmanual}
+% ELEC 3500 Laboratory 8 Handout, Carleton University, 2025.
+% \bibitem{xilinx}
+% AMD Xilinx, ``Vivado Design Suite User Guide,'' 2024.
+% \end{thebibliography}
+
+\end{document}
