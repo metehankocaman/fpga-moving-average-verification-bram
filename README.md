@@ -154,6 +154,16 @@ Midstream zoom:
 
 ---
 
+## C++ cycle-accurate model (added after the coursework)
+
+[`cpp_model/`](cpp_model/) models this filter and its BRAM in C++, one clock at a time, and checks it against an independent golden model and against the RTL itself. It was written with AI assistance.
+
+Being strict about output count exposed something the lab testbench can't see: **the submitted RTL produces a 1,018th output.** `bram_en` stays high for one cycle after the final address, by which time the address has wrapped to 0, so sample 0 is read and treated as new data. The scoreboard stops after the 1,017 expected outputs, so it never sees this. The first 1,017 outputs are correct.
+
+Simulating the RTL confirmed this: the model and RTL match on all 2,989 cycles compared after reset. The RTL in `listings/` is left as submitted, and the model shows the fix as an option.
+
+---
+
 ## How to review this repo quickly (in 5 minutes)
 
 1. Look at the **core block diagram** and the **FSM diagram** (above) to understand intent.
